@@ -5228,7 +5228,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vs-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arboard",
  "candle-core",
@@ -5256,7 +5256,7 @@ dependencies = [
 
 [[package]]
 name = "vs-audio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hound",
  "symphonia",
@@ -5265,7 +5265,7 @@ dependencies = [
 
 [[package]]
 name = "vs-book"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "encoding_rs",
  "pdf-extract",
@@ -5278,7 +5278,7 @@ dependencies = [
 
 [[package]]
 name = "vs-device"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -5287,7 +5287,7 @@ dependencies = [
 
 [[package]]
 name = "vs-download"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fs4",
  "rustls",
@@ -5299,7 +5299,7 @@ dependencies = [
 
 [[package]]
 name = "vs-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -5307,7 +5307,7 @@ dependencies = [
 
 [[package]]
 name = "vs-music"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -5323,7 +5323,7 @@ dependencies = [
 
 [[package]]
 name = "vs-omnivoice"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -5338,7 +5338,7 @@ dependencies = [
 
 [[package]]
 name = "vs-sfx"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -5352,7 +5352,7 @@ dependencies = [
 
 [[package]]
 name = "vs-text"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fancy-regex 0.22.0",
  "regex",
@@ -5365,7 +5365,7 @@ dependencies = [
 
 [[package]]
 name = "vs-voxcpm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -5381,7 +5381,7 @@ dependencies = [
 
 [[package]]
 name = "vs-whisper"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "candle-core",
  "candle-nn",

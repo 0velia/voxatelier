@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/vs-device", "crates/vs-engine", "crates/vs-text", "crates/vs-audio", "crates/vs-omnivoice", "crates/vs-book", "crates/vs-sfx", "crates/vs-voxcpm", "crates/vs-music", "crates/vs-download", "crates/vs-whisper", "crates/vs-app"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/0velia/voxatelier"

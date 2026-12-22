@@ -1755,13 +1755,13 @@ impl VsApp {
             // microphone choice
             ui.horizontal(|ui| {
                 ui.label(theme::muted("Microphone"));
-                let current = self.recorder.device.clone().unwrap_or_else(|| "Windows default".into());
+                let current = self.recorder.device.clone().unwrap_or_else(|| "System default".into());
                 ui.add_enabled_ui(!busy, |ui| {
                     egui::ComboBox::from_id_salt("rec_device")
                         .selected_text(if current.chars().count() > 40 { format!("{}…", current.chars().take(39).collect::<String>()) } else { current.clone() })
                         .width(260.0)
                         .show_ui(ui, |ui| {
-                            if ui.selectable_label(self.recorder.device.is_none(), "Windows default").clicked() {
+                            if ui.selectable_label(self.recorder.device.is_none(), "System default").clicked() {
                                 self.recorder.device = None;
                                 self.recorder.noise = None;
                             }

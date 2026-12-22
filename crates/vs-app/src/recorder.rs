@@ -200,7 +200,7 @@ impl Recorder {
             None => host.default_input_device().ok_or(if cfg!(target_os = "macos") {
                 "No microphone found. Plug one in or check Sound in System Settings."
             } else {
-                "No microphone found. Plug one in or check Windows sound settings."
+                "No microphone found. Plug one in or check the sound settings of this computer."
             })?,
         };
         let sup = dev.default_input_config().map_err(|e| format!("Could not open the microphone: {e}"))?;

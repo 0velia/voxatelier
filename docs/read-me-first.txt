@@ -27,6 +27,8 @@ Models
     Speech         VoxCPM2                 5.0 GB  (Indonesian and 29 more languages)
     Speech         OmniVoice               3.3 GB  (over 600 languages; for
                                                     non-commercial use only)
+    Transcripts    Whisper large-v3-turbo  1.6 GB  (optional: writes the transcript
+                                                    when you add a voice)
     Music          ACE-Step 1.5           10.0 GB
     Sound effects  MOSS-SoundEffect v2    11.2 GB
   For speech you need just one. After that the app works offline.

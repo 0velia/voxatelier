@@ -16,7 +16,8 @@ Install
 
 Models
   The app comes without its models. Open Settings in the app and download the
-  ones you want. OmniVoice is for non-commercial use only.
+  ones you want. OmniVoice is for non-commercial use only. Whisper is
+  optional: it writes the transcript for you when you add a voice.
 
 If you used this app under its old name
   Your voices, settings, sounds and books are found where they are, in
