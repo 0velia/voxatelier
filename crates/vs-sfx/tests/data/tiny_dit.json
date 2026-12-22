@@ -1,0 +1,1 @@
+{"in_dim": 6, "out_dim": 6, "text_dim": 10, "freq_dim": 16, "eps": 1e-06, "patch_size": [2], "dim": 24, "ffn_dim": 40, "num_heads": 3, "num_layers": 2, "has_image_input": false}

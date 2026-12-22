@@ -1,0 +1,17 @@
+[package]
+name = "vs-book"
+description = "Import books (txt, docx, epub, pdf) as chapters and paragraphs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
+quick-xml = "0.43"
+pdf-extract = "0.12"
+encoding_rs = "0.8"
+regex = "1"
+serde.workspace = true
+thiserror.workspace = true

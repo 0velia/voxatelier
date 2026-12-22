@@ -1,0 +1,6 @@
+Prolog
+
+Café itu sepi.
+Baris kedua paragraf.
+
+Paragraf berikutnya.

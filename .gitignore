@@ -1,0 +1,9 @@
+/target
+*.wav
+*.safetensors
+*.gguf
+tools/pydeps/
+reference/
+__pycache__/
+!crates/vs-sfx/tests/data/*.safetensors
+crates/vs-voxcpm/tests/data/tokenizer.json

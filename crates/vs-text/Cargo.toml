@@ -1,0 +1,17 @@
+[package]
+name = "vs-text"
+description = "Text front end for voxatelier: tokenizer, languages, voice design, duration, chunking"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+fancy-regex.workspace = true
+unicode-normalization.workspace = true
+unicode-general-category.workspace = true
+regex.workspace = true

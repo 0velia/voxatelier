@@ -1,0 +1,38 @@
+voxatelier @VERSION@ for Mac
+============================
+
+voxatelier reads books aloud in your own voice, on your own Mac.
+
+What you need
+  - A Mac with Apple silicon (M1 or later). It does not run on Intel Macs.
+  - macOS 15 or later.
+
+Install
+  Drag voxatelier onto the Applications folder in this window. Then open it from
+  Applications.
+
+If macOS will not open it
+  This app has not been checked by Apple (it is not "notarized"), so macOS stops
+  it the first time. If you trust where you got it from:
+    1. Try to open voxatelier once, and close the warning.
+    2. Open System Settings and click Privacy & Security.
+    3. Scroll down and click Open Anyway.
+    4. When the warning comes back, click Open.
+  You only do this once. Apple explains it here:
+  https://support.apple.com/102445
+
+Models
+  The app comes without its models. Open Settings in the app and download the
+  ones you want:
+    Speech         VoxCPM2                 5.0 GB  (Indonesian and 29 more languages)
+    Speech         OmniVoice               3.3 GB  (over 600 languages; for
+                                                    non-commercial use only)
+    Music          ACE-Step 1.5           10.0 GB
+    Sound effects  MOSS-SoundEffect v2    11.2 GB
+  For speech you need just one. After that the app works offline.
+
+Licence and source code
+  voxatelier is free software under the GNU AGPL, version 3 or later. It is based
+  on VoiceStudio by debpalash (https://github.com/debpalash/VoiceStudio) and is not
+  an official VoiceStudio app. The Licences folder has the licence and all credits.
+  Source code: @SOURCE@
