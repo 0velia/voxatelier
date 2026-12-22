@@ -1,0 +1,29 @@
+voxatelier @VERSION@ for Windows
+================================
+
+voxatelier reads books aloud in your own voice, on your own PC.
+
+What you need
+  - 64-bit Windows 10 or 11.
+  - An NVIDIA graphics card (RTX 30 series or newer) with a recent driver, and
+    NVIDIA's CUDA 12 toolkit: https://developer.nvidia.com/cuda-toolkit-archive
+    Without them the app still works, but very slowly.
+
+Install
+  Unzip this folder anywhere and open voxatelier.exe. Windows may warn about an
+  unknown publisher. If you trust where you got it from, choose More info, then
+  Run anyway.
+
+Models
+  The app comes without its models. Open Settings in the app and download the
+  ones you want. OmniVoice is for non-commercial use only.
+
+If you used this app under its old name
+  Your voices, settings, sounds and books are found where they are, in
+  %APPDATA%\VoiceStudio-rs. Nothing is moved or deleted.
+
+Source code and licence
+  https://github.com/0velia/voxatelier
+  voxatelier is free software under the GNU AGPL 3.0. It is based on VoiceStudio
+  by debpalash (https://github.com/debpalash/VoiceStudio) and is not an official
+  VoiceStudio app. The licences folder has the licence and all credits.

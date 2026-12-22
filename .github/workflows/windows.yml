@@ -1,0 +1,104 @@
+# Builds the Windows app with NVIDIA GPU support and makes a zip of it.
+# Start it from the Actions tab, or push to a branch named windows-build.
+# GitHub's machines have no NVIDIA card, so what needs one has to be tried on a PC.
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-build]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CUDA_VERSION: 12.6.3
+  CUDA_COMPUTE_CAP: "80" # RTX 30 series and newer
+
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: test-${{ hashFiles('Cargo.lock') }}
+      - run: cargo test --workspace --locked
+
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: cuda
+        with:
+          path: C:\cuda
+          key: cuda-${{ env.CUDA_VERSION }}-${{ hashFiles('tools/get_cuda.py') }}
+      - if: steps.cuda.outputs.cache-hit != 'true'
+        run: python tools/get_cuda.py $env:CUDA_VERSION C:\cuda
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: gpu-${{ hashFiles('Cargo.lock') }}
+      - name: Build
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments "-arch=x64 -host_arch=x64"
+          $env:CUDA_PATH = "C:\cuda"
+          $env:Path = "C:\cuda\bin;$env:Path"
+          nvcc --version
+          cargo build --release --locked -p vs-app --features cuda
+          exit $LASTEXITCODE
+      - name: Check that it starts
+        shell: pwsh
+        run: |
+          $exe = "target\release\voxatelier.exe"
+          $info = (Get-Item $exe).VersionInfo
+          if ($info.ProductName -cne "voxatelier") { throw "wrong product name: $($info.ProductName)" }
+          # data saved under the old name must be found, and left where it is
+          $env:APPDATA = "$env:RUNNER_TEMP\roaming"
+          $old = "$env:APPDATA\VoiceStudio-rs"
+          New-Item -ItemType Directory "$old\voices" -Force | Out-Null
+          Set-Content "$old\settings.json" '{"engine": "voxcpm2"}'
+          foreach ($cuda in "", "C:\cuda") {
+            $env:CUDA_PATH = $cuda
+            $p = Start-Process $exe --check -PassThru -Wait -RedirectStandardOutput check.txt
+            Get-Content check.txt
+            if ($p.ExitCode -ne 0) { throw "--check ended with $($p.ExitCode)" }
+            if (-not (Select-String -SimpleMatch $old check.txt)) { throw "the old data folder was not found" }
+          }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 15
+          if ($p.HasExited) { "The window did not stay open here (exit $($p.ExitCode)); try it on a PC." }
+          else { "Window title: $((Get-Process -Id $p.Id).MainWindowTitle)"; Stop-Process -Id $p.Id }
+          if ((Get-Content "$old\settings.json" -Raw) -notmatch "voxcpm2") { throw "the old settings changed" }
+      - name: Make the zip
+        run: |
+          $version = (Select-String '^version = "(.+)"' Cargo.toml).Matches[0].Groups[1].Value
+          $name = "voxatelier-$version-windows-x64"
+          New-Item -ItemType Directory "out\$name\licences" | Out-Null
+          Copy-Item target\release\voxatelier.exe "out\$name"
+          (Get-Content docs\read-me-first-windows.txt -Raw).Replace("@VERSION@", $version) | Set-Content "out\$name\Read me first.txt" -Encoding utf8
+          Copy-Item LICENSE "out\$name\licences\LICENSE.txt"
+          Copy-Item NOTICE.md "out\$name\licences"
+          Copy-Item LICENSE-omnivoice.cpp-MIT "out\$name\licences\LICENSE-omnivoice.cpp-MIT.txt"
+          Copy-Item crates\vs-app\assets\Inter-LICENSE.txt "out\$name\licences"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: voxatelier-windows-x64
+          path: out
+          if-no-files-found: error
+          retention-days: 30

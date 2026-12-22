@@ -52,7 +52,22 @@ fn drive_is_missing() -> bool {
     true
 }
 
+/// `voxatelier --check > check.txt`: what this build found, without opening a window.
+fn check() {
+    println!("{NAME} {}", env!("CARGO_PKG_VERSION"));
+    println!("data folder: {}", storage::data_dir().display());
+    println!("saved voices: {}", storage::load_voices().len());
+    println!("processor: {}", vs_device::pick(vs_device::GPU_BUILD).name);
+    if let Some(why) = vs_device::gpu_missing() {
+        println!("no GPU: {why}");
+    }
+}
+
 fn main() -> eframe::Result {
+    if std::env::args().nth(1).as_deref() == Some("--check") {
+        check();
+        return Ok(());
+    }
     #[cfg(target_os = "macos")]
     if drive_is_missing() {
         return Ok(());

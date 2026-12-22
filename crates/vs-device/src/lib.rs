@@ -51,8 +51,67 @@ fn gpu_device() -> Result<Device> {
     if cfg!(feature = "metal") {
         metal_device()
     } else {
+        #[cfg(all(windows, feature = "cuda"))]
+        cuda_dll::load()?;
         Device::cuda_if_available(0)
     }
+}
+
+/// The Windows app opens without NVIDIA's libraries (crates/vs-app/build.rs), so
+/// make sure they are there before the first call into them, which would end the
+/// program otherwise. Looks beside the app, on the PATH and in the CUDA toolkit.
+#[cfg(all(windows, feature = "cuda"))]
+mod cuda_dll {
+    use std::os::windows::ffi::OsStrExt;
+    use std::path::{Path, PathBuf};
+    use std::sync::OnceLock;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LoadLibraryExW(name: *const u16, file: *mut std::ffi::c_void, flags: u32) -> *mut std::ffi::c_void;
+    }
+    const LOAD_WITH_ALTERED_SEARCH_PATH: u32 = 8;
+
+    /// Each one before the libraries that need it.
+    const DLLS: [&str; 6] = ["nvcuda.dll", "cudart64_12.dll", "nvrtc64_120_0.dll", "curand64_10.dll", "cublasLt64_12.dll", "cublas64_12.dll"];
+
+    fn open(dll: &Path) -> bool {
+        let name: Vec<u16> = dll.as_os_str().encode_wide().chain([0]).collect();
+        let flags = if dll.is_absolute() { LOAD_WITH_ALTERED_SEARCH_PATH } else { 0 };
+        // SAFETY: a zero-terminated name; the library stays loaded for good
+        !unsafe { LoadLibraryExW(name.as_ptr(), std::ptr::null_mut(), flags) }.is_null()
+    }
+
+    fn toolkits() -> Vec<PathBuf> {
+        let mut dirs: Vec<PathBuf> = std::env::var_os("CUDA_PATH").map(PathBuf::from).into_iter().collect();
+        if let Some(p) = std::env::var_os("ProgramFiles") {
+            let all = std::fs::read_dir(PathBuf::from(p).join("NVIDIA GPU Computing Toolkit").join("CUDA"));
+            let mut found: Vec<PathBuf> = all.into_iter().flatten().flatten().map(|e| e.path()).collect();
+            found.sort();
+            dirs.extend(found.into_iter().rev());
+        }
+        dirs.into_iter().map(|d| d.join("bin")).collect()
+    }
+
+    pub fn load() -> candle_core::Result<()> {
+        static MISSING: OnceLock<Option<&str>> = OnceLock::new();
+        let missing = MISSING.get_or_init(|| {
+            let dirs = toolkits();
+            DLLS.into_iter().find(|dll| !open(Path::new(dll)) && !dirs.iter().map(|d| d.join(dll)).any(|p| p.is_file() && open(&p)))
+        });
+        match missing {
+            None => Ok(()),
+            Some(dll) => candle_core::bail!("{dll} was not found (NVIDIA driver or CUDA 12 toolkit)"),
+        }
+    }
+}
+
+/// Why this GPU build has to run on the CPU, if NVIDIA's libraries are missing.
+pub fn gpu_missing() -> Option<String> {
+    #[cfg(all(windows, feature = "cuda"))]
+    return cuda_dll::load().err().map(|e| e.to_string());
+    #[cfg(not(all(windows, feature = "cuda")))]
+    None
 }
 
 /// One Metal device for the whole run: tensors kept across a model reload (voice

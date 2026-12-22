@@ -1860,6 +1860,9 @@ impl VsApp {
                         self.settings.save();
                         self.unload_speech();
                     }
+                    if let Some(why) = vs_device::gpu_missing() {
+                        ui.label(theme::muted(format!("Running on the CPU for now: {why}.")));
+                    }
                 } else {
                     ui.label(theme::muted(
                         if cfg!(target_os = "macos") {
