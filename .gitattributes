@@ -1,0 +1,4 @@
+# Test files must stay byte for byte the same on Windows, where Git may
+# otherwise change line endings (a PDF breaks).
+**/tests/data/** -text
+*.pdf binary
