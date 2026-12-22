@@ -17,10 +17,11 @@ pub(super) enum Kind {
     Omni,
     Music,
     Sfx,
+    Whisper,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 4] = [Kind::Vox, Kind::Omni, Kind::Music, Kind::Sfx];
+    pub const ALL: [Kind; 5] = [Kind::Vox, Kind::Omni, Kind::Whisper, Kind::Music, Kind::Sfx];
     pub fn of(engine: EngineKind) -> Self {
         match engine {
             EngineKind::OmniVoice => Kind::Omni,
@@ -33,6 +34,7 @@ impl Kind {
             Kind::Omni => "omnivoice",
             Kind::Music => "music",
             Kind::Sfx => "sfx",
+            Kind::Whisper => "whisper",
         })
     }
     fn title(self) -> &'static str {
@@ -41,6 +43,7 @@ impl Kind {
             Kind::Omni => "Speech: OmniVoice",
             Kind::Music => "Music: ACE-Step 1.5",
             Kind::Sfx => "Sound effects: MOSS-SoundEffect v2",
+            Kind::Whisper => "Automatic transcripts: Whisper",
         }
     }
     fn about(self) -> &'static str {
@@ -49,6 +52,7 @@ impl Kind {
             Kind::Omni => "Over 600 languages, and faster.",
             Kind::Music => "Songs and background music. It loads when you first make music.",
             Kind::Sfx => "Sounds from a description. It loads when you first make a sound.",
+            Kind::Whisper => "Writes down what is said in a recording when you add a voice, in 99 languages. Optional.",
         }
     }
     /// Are the files there that the loader looks for?
@@ -58,6 +62,7 @@ impl Kind {
             Kind::Omni => storage::is_model_dir(dir),
             Kind::Music => vs_music::is_model_dir(dir),
             Kind::Sfx => vs_sfx::is_model_dir(dir),
+            Kind::Whisper => vs_whisper::is_model_dir(dir),
         }
     }
     fn find(self) -> Option<PathBuf> {
@@ -66,6 +71,7 @@ impl Kind {
             Kind::Omni => storage::find_model_dir(),
             Kind::Music => vs_music::find_model_dir(),
             Kind::Sfx => crate::sfx::find_model_dir(),
+            Kind::Whisper => vs_device::model_dirs(&self.info().folder).into_iter().find(|d| vs_whisper::is_model_dir(d)),
         }
     }
 }
@@ -122,6 +128,7 @@ impl VsApp {
             Kind::Omni => &mut self.settings.model_dir,
             Kind::Music => &mut self.settings.music_model_dir,
             Kind::Sfx => &mut self.settings.sfx_model_dir,
+            Kind::Whisper => &mut self.settings.whisper_dir,
         }
     }
 
@@ -244,6 +251,7 @@ impl VsApp {
                     self.sfx.model = SfxModel::NotLoaded;
                 }
             }
+            Kind::Whisper => {}
         }
     }
 
@@ -252,6 +260,7 @@ impl VsApp {
             Kind::Vox | Kind::Omni => Kind::of(self.engine()) == k && matches!(self.model, ModelState::Ready(_)),
             Kind::Music => matches!(self.music.model, MusicModel::Ready(_)),
             Kind::Sfx => matches!(self.sfx.model, SfxModel::Ready(_)),
+            Kind::Whisper => false, // only in memory while it writes
         }
     }
 
@@ -260,6 +269,7 @@ impl VsApp {
             Kind::Vox | Kind::Omni => Kind::of(self.engine()) == k && (!self.idle() || self.book_busy() || matches!(self.model, ModelState::Loading(_))),
             Kind::Music => self.music.busy.is_some() || matches!(self.music.model, MusicModel::Loading(_)),
             Kind::Sfx => self.sfx.busy.is_some() || matches!(self.sfx.model, SfxModel::Loading(_)),
+            Kind::Whisper => self.new_voice.writing.is_some(),
         }
     }
 
@@ -276,6 +286,7 @@ impl VsApp {
                     self.sfx.worker.send(crate::sfx::SfxJob::Unload);
                     self.sfx.model = SfxModel::NotLoaded;
                 }
+                Kind::Whisper => {}
             }
         }
         self.model_can_load_again(k);

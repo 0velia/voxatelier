@@ -28,6 +28,9 @@ MODELS = [
                "text_encoder/config.json text_encoder/model-00001-of-00002.safetensors text_encoder/model-00002-of-00002.safetensors "
                "tokenizer/tokenizer.json vae/vae_128d_48k.pth",
          licence="Apache 2.0", non_commercial=False, instead={"vae/vae_128d_48k.pth": "vae/vae_128d_48k.safetensors"}),
+    dict(id="whisper", name="Whisper large-v3-turbo", repo="openai/whisper-large-v3-turbo", commit="COMMIT", folder="whisper-large-v3-turbo",
+         files="config.json generation_config.json tokenizer.json model.safetensors",
+         licence="MIT", non_commercial=False, instead={}),
 ]
 
 

@@ -5250,6 +5250,7 @@ dependencies = [
  "vs-sfx",
  "vs-text",
  "vs-voxcpm",
+ "vs-whisper",
  "winresource",
 ]
 
@@ -5375,6 +5376,20 @@ dependencies = [
  "vs-audio",
  "vs-device",
  "vs-engine",
+ "vs-text",
+]
+
+[[package]]
+name = "vs-whisper"
+version = "0.1.0"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "vs-audio",
+ "vs-device",
  "vs-text",
 ]
 

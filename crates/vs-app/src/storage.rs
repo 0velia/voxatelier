@@ -104,6 +104,9 @@ pub struct Settings {
     /// ACE-Step 1.5 folder.
     #[serde(default)]
     pub music_model_dir: Option<PathBuf>,
+    /// Whisper folder.
+    #[serde(default)]
+    pub whisper_dir: Option<PathBuf>,
     /// Folder chosen for model downloads.
     #[serde(default)]
     pub models_dir: Option<PathBuf>,
@@ -126,6 +129,7 @@ impl Default for Settings {
             engine: default_engine(),
             voxcpm_dir: None,
             music_model_dir: None,
+            whisper_dir: None,
             models_dir: None,
         }
     }

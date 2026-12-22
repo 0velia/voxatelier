@@ -1,0 +1,1 @@
+{"d_model": 24, "encoder_layers": 2, "encoder_attention_heads": 3, "encoder_ffn_dim": 40, "decoder_layers": 2, "decoder_attention_heads": 4, "decoder_ffn_dim": 36, "num_mel_bins": 8, "vocab_size": 60, "max_source_positions": 25, "max_target_positions": 16}

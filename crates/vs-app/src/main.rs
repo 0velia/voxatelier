@@ -13,6 +13,7 @@ mod sfx;
 mod storage;
 mod textbox;
 mod theme;
+mod transcribe;
 mod worker;
 
 use brand::NAME;

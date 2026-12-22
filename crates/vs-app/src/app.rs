@@ -16,6 +16,7 @@ use crate::textbox;
 use crate::player::{Clip, Player};
 use crate::storage::{self, Settings, Voice};
 use crate::theme::{self, Waveform};
+use crate::transcribe::{self, Writing};
 use crate::worker::{EngineKind, Event, Job, Worker};
 
 #[path = "book_ui.rs"]
@@ -88,6 +89,39 @@ struct NewVoice {
     report: Option<crate::recorder::TakeReport>,
     /// The microphone recorder is shown.
     rec_open: bool,
+    /// Whisper is writing the transcript.
+    writing: Option<Writing>,
+    /// What Whisper wrote last, and for which part of the recording.
+    written: Option<Written>,
+}
+
+struct Written {
+    text: String,
+    /// Name of the language that was heard.
+    language: String,
+    sel: (f32, f32),
+}
+
+impl NewVoice {
+    /// The transcript Whisper wrote, unless it was changed by hand.
+    fn untouched(&self) -> Option<&Written> {
+        self.written.as_ref().filter(|w| w.text == self.transcript)
+    }
+    /// The selected part of the recording.
+    fn selected(&self) -> Option<(&[f32], u32)> {
+        let (w, _) = self.preview.as_ref()?;
+        let at = |t: f32| ((t * w.sample_rate as f32) as usize).min(w.samples.len());
+        let (a, b) = (at(self.sel.0), at(self.sel.1));
+        Some((&w.samples[a..b.max(a)], w.sample_rate))
+    }
+    /// Another recording: what was written about the last one no longer counts.
+    fn new_recording(&mut self) {
+        if self.untouched().is_some() {
+            self.transcript.clear();
+        }
+        self.writing = None;
+        self.written = None;
+    }
 }
 
 struct Take {
@@ -313,14 +347,7 @@ impl VsApp {
             ModelState::Ready(_) => return true,
             ModelState::Loading(_) => {}
             _ => {
-                if !matches!(self.music.model, music_ui::MusicModel::NotLoaded | music_ui::MusicModel::NotFound) && self.music.busy.is_none() {
-                    self.music.worker.send(crate::music::MusicJob::Unload);
-                    self.music.model = music_ui::MusicModel::NotLoaded;
-                }
-                if !matches!(self.sfx.model, sfx_ui::SfxModel::NotLoaded | sfx_ui::SfxModel::NotFound) && self.sfx.busy.is_none() {
-                    self.sfx.worker.send(crate::sfx::SfxJob::Unload);
-                    self.sfx.model = sfx_ui::SfxModel::NotLoaded;
-                }
+                self.free_sound_models();
                 self.load_engine();
             }
         }
@@ -328,6 +355,17 @@ impl VsApp {
             self.after_load = then;
         }
         false
+    }
+
+    fn free_sound_models(&mut self) {
+        if !matches!(self.music.model, music_ui::MusicModel::NotLoaded | music_ui::MusicModel::NotFound) && self.music.busy.is_none() {
+            self.music.worker.send(crate::music::MusicJob::Unload);
+            self.music.model = music_ui::MusicModel::NotLoaded;
+        }
+        if !matches!(self.sfx.model, sfx_ui::SfxModel::NotLoaded | sfx_ui::SfxModel::NotFound) && self.sfx.busy.is_none() {
+            self.sfx.worker.send(crate::sfx::SfxJob::Unload);
+            self.sfx.model = sfx_ui::SfxModel::NotLoaded;
+        }
     }
 
     /// Speech buttons work unless the model is missing or something is running.
@@ -1486,7 +1524,7 @@ impl VsApp {
                         ui.label(RichText::new("Over 20 s works, but cloning is slower and a little less accurate. 5–15 s of clear speech works best.").size(12.5).color(theme::WARN));
                     }
                     if !whole {
-                        ui.label(theme::faint("Only the selected part is kept, so type just the words spoken in it below."));
+                        ui.label(theme::faint("Only the selected part is kept, so the transcript below should hold just the words spoken in it."));
                     }
                 }
                 None if self.new_voice.rec_open => self.recorder_panel(ui),
@@ -1514,18 +1552,20 @@ impl VsApp {
                     .margin(Margin::symmetric(10, 8)),
             );
             ui.add_space(14.0);
-            ui.label(theme::faint("3 · EXACT TRANSCRIPT"));
+            self.transcript_header(ui);
             let tr_id = egui::Id::NULL.with("new_voice_transcript");
-            let r = ui.add(
+            let r = ui.add_enabled(
+                self.new_voice.writing.is_none(),
                 egui::TextEdit::multiline(&mut self.new_voice.transcript)
                     .id(tr_id)
                     .desired_rows(4)
                     .desired_width(f32::INFINITY)
                     .margin(Margin::symmetric(10, 8))
-                    .hint_text("Play the clip and type exactly what is said, word for word."),
+                    .hint_text("Exactly what is said in the clip, word for word."),
             );
             textbox::context_menu(&r, tr_id, &mut self.new_voice.transcript, true);
-            textbox::bar(ui, tr_id, &mut self.new_voice.transcript, true);
+            textbox::bar(ui, tr_id, &mut self.new_voice.transcript, self.new_voice.writing.is_none());
+            self.transcript_note(ui);
             ui.add_space(14.0);
             ui.label(theme::faint("4 · DETAILS (OPTIONAL)"));
             ui.add_space(2.0);
@@ -1563,6 +1603,7 @@ impl VsApp {
             }
             let can_save = self.new_voice.preview.is_some()
                 && !self.recorder.busy()
+                && self.new_voice.writing.is_none()
                 && !self.new_voice.name.trim().is_empty()
                 && !self.new_voice.transcript.trim().is_empty()
                 && self.idle();
@@ -1577,9 +1618,93 @@ impl VsApp {
         });
     }
 
+    /// "Write it for me", beside the title of the transcript box.
+    fn transcript_header(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            ui.label(theme::faint("3 · EXACT TRANSCRIPT"));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if let Some(w) = &self.new_voice.writing {
+                    let long = w.started.elapsed().as_secs_f32() > 1.0;
+                    if Self::ghost_button(ui, "Stop").clicked() {
+                        self.new_voice.writing = None;
+                    }
+                    ui.label(theme::muted(if long { "Listening to the recording…" } else { "Starting…" }));
+                    ui.spinner();
+                } else {
+                    let (a, b) = self.new_voice.sel;
+                    let there = self.new_voice.preview.is_some() && !self.recorder.busy();
+                    let short = b - a <= transcribe::MAX_SECONDS;
+                    let why = if !there {
+                        "Add a recording first"
+                    } else if !short {
+                        "Select a part of at most 40 seconds first"
+                    } else {
+                        "Whisper listens to the recording on this computer and writes down what is said"
+                    };
+                    let b = ui.add_enabled(there && short && self.can_write(), egui::Button::new("✨  Write it for me"));
+                    if b.on_hover_text(why).on_disabled_hover_text(why).clicked() {
+                        self.write_transcript();
+                    }
+                }
+            });
+        });
+        ui.add_space(2.0);
+    }
+
+    fn transcript_note(&mut self, ui: &mut egui::Ui) {
+        let Some(w) = self.new_voice.untouched() else { return };
+        let ((a, b), (x, y)) = (w.sel, self.new_voice.sel);
+        if (a - x).abs() > 0.05 || (b - y).abs() > 0.05 {
+            ui.label(RichText::new("You selected another part since this was written. Press Write it for me again.").size(12.5).color(theme::WARN));
+        } else {
+            let heard = if w.language.is_empty() { String::new() } else { format!(" (it heard {})", w.language) };
+            ui.label(theme::faint(format!("Written by Whisper{heard}. Play the clip and correct any word that differs.")));
+        }
+    }
+
+    /// Nothing else is using the graphics card.
+    fn can_write(&self) -> bool {
+        self.idle() && !self.book_busy() && self.after_load.is_none() && self.music.busy.is_none() && self.sfx.busy.is_none()
+    }
+
+    fn write_transcript(&mut self) {
+        let Some(dir) = self.model_to_load(Kind::Whisper) else {
+            self.say_model_missing(Kind::Whisper);
+            return;
+        };
+        let Some((samples, rate)) = self.new_voice.selected().map(|(s, r)| (s.to_vec(), r)) else { return };
+        self.free_sound_models();
+        self.new_voice.error = None;
+        let gpu = vs_device::GPU_BUILD && !self.settings.force_cpu;
+        self.new_voice.writing = Some(Writing::start(dir, gpu, samples, rate, self.ctx.clone()));
+    }
+
+    /// A recording was just added: write its transcript if Whisper is there.
+    fn write_if_empty(&mut self) {
+        let (a, b) = self.new_voice.sel;
+        let wanted = self.new_voice.transcript.trim().is_empty() && b - a <= transcribe::MAX_SECONDS;
+        if wanted && self.can_write() && self.model_to_load(Kind::Whisper).is_some() {
+            self.write_transcript();
+        }
+    }
+
+    fn transcript_tick(&mut self) {
+        let Some(answer) = self.new_voice.writing.as_ref().and_then(|w| w.poll()) else { return };
+        self.new_voice.writing = None;
+        match answer {
+            Ok(t) => {
+                let language = self.languages.iter().find(|(id, _)| *id == t.language).map(|(_, name)| name.clone()).unwrap_or_default();
+                self.new_voice.transcript = t.text.clone();
+                self.new_voice.written = Some(Written { text: t.text, language, sel: self.new_voice.sel });
+            }
+            Err(e) => self.new_voice.error = Some(format!("The transcript could not be written: {e}")),
+        }
+    }
+
     fn recorder_tick(&mut self, stop: bool) {
         use crate::recorder::PASSAGES;
         if let Some((samples, rate, report)) = self.recorder.tick(stop) {
+            self.new_voice.new_recording();
             let wf = Waveform::new(&samples, rate);
             self.new_voice.sel = (0.0, wf.seconds);
             self.new_voice.preview = Some((vs_audio::Wave { samples, sample_rate: rate }, wf));
@@ -1597,6 +1722,7 @@ impl VsApp {
             if self.new_voice.name.trim().is_empty() {
                 self.new_voice.name = "My voice".into();
             }
+            self.write_if_empty();
         }
     }
 
@@ -1760,6 +1886,7 @@ impl VsApp {
                         self.new_voice.name =
                             p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
                     }
+                    self.new_voice.new_recording();
                     let wf = Waveform::new(&w.samples, w.sample_rate);
                     self.new_voice.sel = (0.0, wf.seconds);
                     self.new_voice.preview = Some((w, wf));
@@ -1768,6 +1895,7 @@ impl VsApp {
                     self.new_voice.report = None;
                     self.new_voice.rec_open = false;
                     self.recorder.cancel();
+                    self.write_if_empty();
                 }
                 Err(e) => self.new_voice.error = Some(e.to_string()),
             }
@@ -2125,6 +2253,7 @@ impl eframe::App for VsApp {
         self.poll_events();
         self.book_tick();
         self.sfx_tick();
+        self.transcript_tick();
         self.music_tick();
         self.composer_tick();
         self.recorder_tick(false);

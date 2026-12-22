@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/vs-device", "crates/vs-engine", "crates/vs-text", "crates/vs-audio", "crates/vs-omnivoice", "crates/vs-book", "crates/vs-sfx", "crates/vs-voxcpm", "crates/vs-music", "crates/vs-download", "crates/vs-app"]
+members = ["crates/vs-device", "crates/vs-engine", "crates/vs-text", "crates/vs-audio", "crates/vs-omnivoice", "crates/vs-book", "crates/vs-sfx", "crates/vs-voxcpm", "crates/vs-music", "crates/vs-download", "crates/vs-whisper", "crates/vs-app"]
 
 [workspace.package]
 version = "0.1.0"

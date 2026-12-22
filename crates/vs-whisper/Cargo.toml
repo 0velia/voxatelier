@@ -1,0 +1,23 @@
+[package]
+name = "vs-whisper"
+description = "Whisper speech-to-text for voxatelier (candle)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+cuda = ["candle-core/cuda", "candle-nn/cuda", "vs-device/cuda"]
+metal = ["candle-core/metal", "candle-nn/metal", "vs-device/metal"]
+
+[dependencies]
+vs-audio = { path = "../vs-audio" }
+vs-device = { path = "../vs-device" }
+vs-text = { path = "../vs-text" }
+candle-core = "0.11"
+candle-nn = "0.11"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

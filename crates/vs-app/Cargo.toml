@@ -13,8 +13,8 @@ path = "src/main.rs"
 
 [features]
 default = []
-cuda = ["vs-omnivoice/cuda", "vs-sfx/cuda", "vs-voxcpm/cuda", "vs-music/cuda", "candle-core/cuda", "vs-device/cuda"]
-metal = ["vs-omnivoice/metal", "vs-sfx/metal", "vs-voxcpm/metal", "vs-music/metal", "candle-core/metal", "vs-device/metal"]
+cuda = ["vs-omnivoice/cuda", "vs-sfx/cuda", "vs-voxcpm/cuda", "vs-music/cuda", "vs-whisper/cuda", "candle-core/cuda", "vs-device/cuda"]
+metal = ["vs-omnivoice/metal", "vs-sfx/metal", "vs-voxcpm/metal", "vs-music/metal", "vs-whisper/metal", "candle-core/metal", "vs-device/metal"]
 
 [dependencies]
 vs-device = { path = "../vs-device" }
@@ -27,6 +27,7 @@ vs-sfx = { path = "../vs-sfx" }
 vs-voxcpm = { path = "../vs-voxcpm" }
 vs-music = { path = "../vs-music" }
 vs-download = { path = "../vs-download" }
+vs-whisper = { path = "../vs-whisper" }
 fancy-regex = "0.22"
 arboard = { version = "3", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
