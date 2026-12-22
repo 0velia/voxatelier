@@ -16,12 +16,14 @@ pub const MAX_SECONDS: f32 = 40.0;
 /// One clip being written down. Dropping it stops the work.
 pub struct Writing {
     pub started: Instant,
+    /// The part of the recording it listens to, in seconds.
+    pub sel: (f32, f32),
     result: Receiver<Result<Transcript, String>>,
     stop: Arc<AtomicBool>,
 }
 
 impl Writing {
-    pub fn start(dir: PathBuf, gpu: bool, samples: Vec<f32>, rate: u32, ctx: eframe::egui::Context) -> Self {
+    pub fn start(dir: PathBuf, gpu: bool, samples: Vec<f32>, rate: u32, sel: (f32, f32), ctx: eframe::egui::Context) -> Self {
         let (tx, result) = channel();
         let stop = Arc::new(AtomicBool::new(false));
         let asked = stop.clone();
@@ -37,7 +39,7 @@ impl Writing {
         });
         // without a thread the sender is gone, which `poll` reports
         drop(spawned);
-        Self { started: Instant::now(), result, stop }
+        Self { started: Instant::now(), sel, result, stop }
     }
 
     /// The answer, once it is there.

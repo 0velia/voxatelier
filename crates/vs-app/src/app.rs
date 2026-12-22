@@ -93,6 +93,7 @@ struct NewVoice {
     writing: Option<Writing>,
     /// What Whisper wrote last, and for which part of the recording.
     written: Option<Written>,
+    write_error: Option<String>,
 }
 
 struct Written {
@@ -121,6 +122,7 @@ impl NewVoice {
         }
         self.writing = None;
         self.written = None;
+        self.write_error = None;
     }
 }
 
@@ -260,6 +262,11 @@ impl VsApp {
                 app.new_voice.file = Some(PathBuf::from(p));
                 app.voices_sel = None;
             }
+        }
+        // test hook: a transcript as Whisper leaves it in that form
+        if let Ok(t) = std::env::var("VSRS_WRITTEN") {
+            app.new_voice.transcript = t.clone();
+            app.new_voice.written = Some(Written { text: t, language: "English".into(), sel: app.new_voice.sel });
         }
         // test hook: open the microphone recorder in the new-voice form
         if std::env::var("VSRS_RECORDER").is_ok() {
@@ -1268,7 +1275,9 @@ impl VsApp {
                 None => self.new_voice_form(ui),
             }
             ui.add_space(12.0);
-            self.status_toast(ui);
+            if self.voices_sel.is_some() || self.models.offer != Some(Kind::Whisper) {
+                self.status_toast(ui); // the form shows that one beside the transcript
+            }
         });
     }
 
@@ -1652,6 +1661,13 @@ impl VsApp {
     }
 
     fn transcript_note(&mut self, ui: &mut egui::Ui) {
+        if self.models.offer == Some(Kind::Whisper) {
+            ui.add_space(4.0);
+            self.status_toast(ui);
+        }
+        if let Some(e) = &self.new_voice.write_error {
+            ui.label(RichText::new(e).size(12.5).color(theme::ERR));
+        }
         let Some(w) = self.new_voice.untouched() else { return };
         let ((a, b), (x, y)) = (w.sel, self.new_voice.sel);
         if (a - x).abs() > 0.05 || (b - y).abs() > 0.05 {
@@ -1674,9 +1690,9 @@ impl VsApp {
         };
         let Some((samples, rate)) = self.new_voice.selected().map(|(s, r)| (s.to_vec(), r)) else { return };
         self.free_sound_models();
-        self.new_voice.error = None;
+        self.new_voice.write_error = None;
         let gpu = vs_device::GPU_BUILD && !self.settings.force_cpu;
-        self.new_voice.writing = Some(Writing::start(dir, gpu, samples, rate, self.ctx.clone()));
+        self.new_voice.writing = Some(Writing::start(dir, gpu, samples, rate, self.new_voice.sel, self.ctx.clone()));
     }
 
     /// A recording was just added: write its transcript if Whisper is there.
@@ -1689,15 +1705,15 @@ impl VsApp {
     }
 
     fn transcript_tick(&mut self) {
-        let Some(answer) = self.new_voice.writing.as_ref().and_then(|w| w.poll()) else { return };
+        let Some((answer, sel)) = self.new_voice.writing.as_ref().and_then(|w| Some((w.poll()?, w.sel))) else { return };
         self.new_voice.writing = None;
         match answer {
             Ok(t) => {
                 let language = self.languages.iter().find(|(id, _)| *id == t.language).map(|(_, name)| name.clone()).unwrap_or_default();
                 self.new_voice.transcript = t.text.clone();
-                self.new_voice.written = Some(Written { text: t.text, language, sel: self.new_voice.sel });
+                self.new_voice.written = Some(Written { text: t.text, language, sel });
             }
-            Err(e) => self.new_voice.error = Some(format!("The transcript could not be written: {e}")),
+            Err(e) => self.new_voice.write_error = Some(format!("The transcript could not be written: {e}")),
         }
     }
 

@@ -34,6 +34,12 @@ original design. Its source code is at https://github.com/0velia/voxatelier.
   `tools/moss_sfx_ref` holds a copy of its Python code without the training scripts,
   used only for the checks; see `tools/moss_sfx_ref/LICENSE-MOSS-TTS`.
 
+## Transcripts
+
+- **Whisper** by OpenAI (https://github.com/openai/whisper), MIT, Copyright (c) 2022
+  OpenAI. `crates/vs-whisper` is written in Rust after the version in Hugging Face
+  transformers (Apache-2.0), which is also used to check it.
+
 ## Audio code
 
 Parts of the audio code follow the behaviour of torchaudio (resampling), pydub
@@ -46,6 +52,7 @@ it, the app downloads them from their official pages on Hugging Face:
 
 - VoxCPM2 (openbmb/VoxCPM2): Apache-2.0
 - ACE-Step 1.5 (ACE-Step/Ace-Step1.5): MIT
+- Whisper large-v3-turbo (openai/whisper-large-v3-turbo): MIT
 - MOSS-SoundEffect v2 (OpenMOSS-Team/MOSS-SoundEffect-v2.0): Apache-2.0
 - OmniVoice (k2-fsa/OmniVoice): CC-BY-NC, for non-commercial use only. Its audio
   tokenizer is under the Boson Higgs Audio 2 Community License, which is downloaded

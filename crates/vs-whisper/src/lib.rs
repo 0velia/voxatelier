@@ -84,6 +84,9 @@ impl Transcriber {
 
     /// Write down what is said. `go_on` is asked before every word; false stops.
     pub fn transcribe(&self, samples: &[f32], rate: u32, go_on: &dyn Fn() -> bool) -> Result<Transcript> {
+        if too_quiet(samples, rate) {
+            return Err(Error::NoSpeech);
+        }
         let sound = if rate == mel::RATE { samples.to_vec() } else { vs_audio::resample(samples, rate, mel::RATE) };
         let mut language = None;
         let mut texts = Vec::new();
@@ -154,6 +157,14 @@ impl Transcriber {
     }
 }
 
+/// Whisper makes words up when there is nothing to hear ("you", "thank you").
+/// True when not even the loudest tenth of a second reaches -50 dB.
+fn too_quiet(samples: &[f32], rate: u32) -> bool {
+    let step = (rate as usize / 10).max(1);
+    let power = |c: &[f32]| c.iter().map(|x| x * x).sum::<f32>() / c.len() as f32;
+    samples.chunks(step).all(|c| power(c) < 1e-5)
+}
+
 fn best(scores: &[f32], ids: impl Iterator<Item = u32>) -> u32 {
     ids.max_by(|&a, &b| scores[a as usize].total_cmp(&scores[b as usize])).unwrap_or(0)
 }
@@ -203,6 +214,15 @@ mod tests {
         assert!(cut_loop(&mut a));
         assert_eq!(a, [5, 9, 1, 2, 3]);
         assert!(!cut_loop(&mut vec![7, 7, 7, 7]), "ha ha ha ha is real speech");
+    }
+
+    #[test]
+    fn silence_is_not_given_to_the_model() {
+        assert!(too_quiet(&[], 48_000));
+        assert!(too_quiet(&vec![0.001; 48_000], 48_000));
+        let mut s = vec![0.0; 48_000];
+        s[20_000..26_000].fill(0.02); // a soft word
+        assert!(!too_quiet(&s, 48_000));
     }
 
     #[test]

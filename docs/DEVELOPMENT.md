@@ -43,6 +43,9 @@ of files that the app downloads, with pinned versions and checksums.
   from the Python reference.
 - `crates/vs-music` - ACE-Step 1.5 on candle: text encoder, planner, music model and
   audio decoder.
+- `crates/vs-whisper` - Whisper on candle, which writes the transcript of a recording:
+  the sound picture it listens to (`mel.rs`), encoder and decoder (`model.rs`), picking
+  the words (`lib.rs`).
 - `crates/vs-download` - the model downloader and its list of files.
 
 ## Tests

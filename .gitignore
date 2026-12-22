@@ -6,4 +6,5 @@ tools/pydeps/
 reference/
 __pycache__/
 !crates/vs-sfx/tests/data/*.safetensors
+!crates/vs-whisper/tests/data/*.safetensors
 crates/vs-voxcpm/tests/data/tokenizer.json

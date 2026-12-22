@@ -129,7 +129,7 @@ fn parts(m: &Model, d: &Dir) -> bool {
 
 #[test]
 fn the_list_of_models_is_sound() {
-    assert_eq!(models().len(), 4);
+    assert_eq!(models().len(), 5);
     for m in models() {
         assert_eq!(m.commit.len(), 40, "{}", m.name);
         for f in &m.files {

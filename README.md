@@ -45,6 +45,7 @@ checked when they arrive. Download only what you need:
 |---|---|---|---|
 | Speech in 30 languages, including Indonesian; the most natural | [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) | 5.0 GB | Apache 2.0 |
 | Speech in over 600 languages; faster | [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) | 3.3 GB | CC-BY-NC, **non-commercial use only**; audio tokenizer: Boson Higgs Audio 2 Community License |
+| Transcripts written for you when you add a voice (optional) | [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) | 1.6 GB | MIT |
 | Music | [ACE-Step 1.5](https://huggingface.co/ACE-Step/Ace-Step1.5) | 10.0 GB | MIT |
 | Sound effects | [MOSS-SoundEffect v2](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) | 11.2 GB | Apache 2.0 |
 
@@ -80,7 +81,8 @@ one at a time.
   playhead, set volume and fades, mute or solo tracks, undo/redo, and export
   the mix as a 48 kHz WAV. Space plays, S splits, Delete removes, Ctrl+Z/Y
   undo/redo, Ctrl+wheel zooms.
-- **Voices**: add a recording of yourself with its exact transcript. It is
+- **Voices**: add a recording of yourself with its exact transcript, which
+  Whisper can write for you. It is
   prepared once (about 5 seconds) and reused.
 - **Settings**: choose the speech engine, download models, and see where your data
   is kept.
